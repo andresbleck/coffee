@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kōhi · Iniciar sesión</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="card">
+    <div class="card-head">
+      <div class="mark">Kōhi<span class="dot">.</span></div>
+      <p>Iniciar sesión</p>
+    </div>
+
+    <form id="form">
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" placeholder="tu@correo.com" required />
+      </div>
+      <div class="field">
+        <label for="password">Contraseña</label>
+        <input id="password" name="password" type="password" placeholder="••••••••" required />
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+    </form>
+
+    <div id="msg" class="msg"></div>
+
+    <p class="alt">¿Aún no estás en la lista? <a href="/register.html">Únete</a></p>
+  </div>
+
+  <script>
+    const form = document.getElementById('form');
+    const msg = document.getElementById('msg');
+
+    function showMsg(text, type) {
+      msg.className = 'msg show ' + type;
+      msg.textContent = text;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = form.email.value.trim();
+      const password = form.password.value;
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showMsg(data.error || 'No se pudo iniciar sesión.', 'error');
+          return;
+        }
+
+        localStorage.setItem('kohi_token', data.token);
+        showMsg('Sesión iniciada. Redirigiendo…', 'success');
+        window.location.href = '/dashboard.html';
+      } catch (err) {
+        showMsg('Error de conexión con el servidor.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>

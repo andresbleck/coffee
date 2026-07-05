@@ -1,0 +1,14 @@
+# Dependencias
+node_modules/
+
+# Base de datos local (se genera al vuelo con node:sqlite)
+*.db
+
+# Logs y artefactos
+server.log
+.playwright-mcp/
+*.png
+
+# Configuración local / MCP
+.claude/
+.mcp.json

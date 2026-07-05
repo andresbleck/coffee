@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kōhi · Mi lugar en la lista</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="dash" id="dash" style="display:none">
+    <p class="greeting">Bienvenido, <span class="name" id="name">—</span></p>
+
+    <div class="rank">
+      <div class="big" id="position">#—</div>
+      <div class="of" id="of">de — en la cola</div>
+    </div>
+
+    <div class="progress"><span id="bar"></span></div>
+    <div class="progress-label" id="progressLabel">—</div>
+
+    <div class="qr" id="qr">QR-—</div>
+    <div class="qr-caption">Tu pase de acceso anticipado</div>
+
+    <div class="logout">
+      <a href="#" id="logout">Cerrar sesión</a>
+    </div>
+  </main>
+
+  <div class="card" id="gate">
+    <div class="card-head">
+      <div class="mark">Kōhi<span class="dot">.</span></div>
+      <p>Acceso restringido</p>
+    </div>
+    <div id="msg" class="msg show error">Cargando…</div>
+    <p class="alt"><a href="/login.html">Ir a iniciar sesión</a></p>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('kohi_token');
+    const gate = document.getElementById('gate');
+    const dash = document.getElementById('dash');
+    const msg = document.getElementById('msg');
+
+    document.getElementById('logout').addEventListener('click', (e) => {
+      e.preventDefault();
+      localStorage.removeItem('kohi_token');
+      window.location.href = '/login.html';
+    });
+
+    async function load() {
+      if (!token) {
+        msg.textContent = 'Necesitas iniciar sesión para ver tu lugar.';
+        return;
+      }
+      try {
+        const res = await fetch('/api/me', {
+          headers: { Authorization: 'Bearer ' + token },
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          msg.textContent = data.error || 'Sesión no válida.';
+          localStorage.removeItem('kohi_token');
+          return;
+        }
+
+        // Rellenar el panel
+        document.getElementById('name').textContent = data.name;
+        document.getElementById('position').textContent = '#' + data.position;
+        document.getElementById('of').textContent =
+          'Eres el #' + data.position + ' de ' + data.total;
+
+        // Barra: cuánta gente hay por delante (posición 1 = 100% adelantado)
+        const ahead = data.total > 0
+          ? Math.round(((data.total - data.position + 1) / data.total) * 100)
+          : 0;
+        document.getElementById('bar').style.width = ahead + '%';
+        document.getElementById('progressLabel').textContent =
+          'Vas por delante del ' + (data.total - data.position) +
+          ' de ' + (data.total - 1 < 0 ? 0 : data.total - 1) + ' inscritos posteriores';
+
+        // QR ficticio con el id derivado de la posición
+        document.getElementById('qr').textContent = 'QR-' + String(data.position).padStart(4, '0');
+
+        gate.style.display = 'none';
+        dash.style.display = 'block';
+      } catch (err) {
+        msg.textContent = 'Error de conexión con el servidor.';
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>
